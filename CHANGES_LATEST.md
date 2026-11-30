@@ -1,4 +1,6 @@
-## [1.4.2-beta.2] - 2026-11-24
+## [1.4.2] - 2026-11-30
+
+*Special thanks to **Beloute** for reporting weapon-damage scaling on WoW Forever (*Backstab* / *Attaque sournoise*) and beta-testing this release!*
 
 ### Added
 - **Weapon-damage spell scaling**: Calculate actual damage for percentage weapon-damage abilities (such as *Backstab* / *Attaque sournoise*, *Sinister Strike*, *Mortal Strike*, etc.) across `enUS`, `frFR`, `deDE`, and `esES` using `UnitDamage("player")` and `UnitRangedDamage("player")` (supporting main-hand, off-hand, and ranged weapons, plus optional flat bonuses like `plus 51`).
