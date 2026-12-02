@@ -2,6 +2,17 @@
 
 All notable changes to **CastMetrics** are documented in this file.
 
+## [1.4.3] - 2026-12-02
+
+### Updated
+- **WoW Retail Patch 12.1.7 (`Interface: 120107`)**: Updated the Retail interface version to `120107` alongside WoW Forever (`16001`) after verifying 12.1.7 API changes.
+
+### Added
+- **Vehicle & Override Action Bar tooltips**: Added `GameTooltip.SetAction` fallback and `Enum.TooltipDataType.PetAction` support so CastMetrics stats appear on vehicle / `OverrideActionBar` spells (even when `tooltipData.id` is secret).
+- Added `OverrideActionBarButton` to `BAR_PREFIXES`, extended cooldown header scanning to line 6, and added `tooltipData.type` to `/cm debug`.
+
+---
+
 ## [1.4.2] - 2026-11-30
 
 *Special thanks to **Beloute** for reporting weapon-damage scaling on WoW Forever (*Backstab* / *Attaque sournoise*) and beta-testing this release!*

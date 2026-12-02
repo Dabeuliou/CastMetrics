@@ -121,8 +121,9 @@ local function RunDebug(slotArg)
 			and (C_TooltipInfo and C_TooltipInfo.GetAction(actionValue))
 		or (C_TooltipInfo and C_TooltipInfo.GetSpellByID and C_TooltipInfo.GetSpellByID(actionValue))
 	if tooltipData and not ns.IsSecret(tooltipData) and tooltipData.lines and not ns.IsSecret(tooltipData.lines) then
+		local ttype = (tooltipData.type ~= nil and not ns.IsSecret(tooltipData.type)) and tostring(tooltipData.type) or "<secret>"
 		local tid = (tooltipData.id and not ns.IsSecret(tooltipData.id)) and tostring(tooltipData.id) or "<secret>"
-		print(string.format("  tooltipData.id=%s, lines=%d", tid, #tooltipData.lines))
+		print(string.format("  tooltipData.type=%s, id=%s, lines=%d", ttype, tid, #tooltipData.lines))
 		for i, line in ipairs(tooltipData.lines) do
 			if line and not ns.IsSecret(line) then
 				local left = (line.leftText and not ns.IsSecret(line.leftText)) and line.leftText or "<secret>"

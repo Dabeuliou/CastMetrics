@@ -1,6 +1,6 @@
 # CastMetrics (WoW Retail & Forever)
 
-Addon inspiré de **DrDamage** pour **World of Warcraft Retail** (`Interface: 120105`) et **WoW Forever** (`Interface: 16001`).
+Addon inspiré de **DrDamage** pour **World of Warcraft Retail** (`Interface: 120107`) et **WoW Forever** (`Interface: 16001`).
 
 ## Fonctionnalités
 
@@ -39,7 +39,7 @@ Addon inspiré de **DrDamage** pour **World of Warcraft Retail** (`Interface: 12
 
 ## Architecture
 
-- `CastMetrics.toc` : manifeste multi-versions (`Interface: 120105, 16001`), `SavedVariables` et ordre de chargement.
+- `CastMetrics.toc` : manifeste multi-versions (`Interface: 120107, 16001`), `SavedVariables` et ordre de chargement.
 - `Locales/` (`Locale.lua`, `enUS.lua`, `frFR.lua`, `deDE.lua`, `esES.lua`) : système i18n de l'interface et règles de parsing par langue.
 - `Core.lua` : initialisation, détection d'édition (`WOW_PROJECT_ID`), événements, commandes slash (`/cm`) et anti-rebond.
 - `TooltipParser.lua` : extraction des dégâts/soins (direct, DoT/HoT, paliers de points de combo) selon la locale du client.

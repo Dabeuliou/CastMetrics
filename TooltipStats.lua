@@ -235,30 +235,7 @@ function TooltipStats.ComputeMetrics(parsed, spellID)
 	}
 end
 
-local function AppendSpellStats(tooltip, data)
-	local db = CastMetricsDB
-	if not db or not db.showTooltipStats then
-		return
-	end
-
-	if tooltip ~= GameTooltip or (tooltip.IsForbidden and tooltip:IsForbidden()) then
-		return
-	end
-
-	if HasStatsHeader(tooltip) then
-		return
-	end
-
-	if not data or ns.IsSecret(data) or not data.lines or ns.IsSecret(data.lines) then
-		return
-	end
-
-	local spellID = ResolveTooltipSpellID(data)
-	local parsed = ns.TooltipParser.ParseLines(data.lines)
-	if not parsed then
-		return
-	end
-
+local function RenderStatsToTooltip(tooltip, parsed, spellID)
 	local m = TooltipStats.ComputeMetrics(parsed, spellID)
 	if not m then
 		return
@@ -364,6 +341,64 @@ local function AppendSpellStats(tooltip, data)
 	tooltip:Show()
 end
 
+local function AppendSpellStats(tooltip, data)
+	local db = CastMetricsDB
+	if not db or not db.showTooltipStats then
+		return
+	end
+
+	if tooltip ~= GameTooltip or (tooltip.IsForbidden and tooltip:IsForbidden()) then
+		return
+	end
+
+	if HasStatsHeader(tooltip) then
+		return
+	end
+
+	if not data or ns.IsSecret(data) or not data.lines or ns.IsSecret(data.lines) then
+		return
+	end
+
+	local spellID = ResolveTooltipSpellID(data)
+	local parsed = ns.TooltipParser.ParseLines(data.lines)
+	if not parsed then
+		return
+	end
+
+	RenderStatsToTooltip(tooltip, parsed, spellID)
+end
+
+-- Fallback pour les boutons d'action dont le tooltip ne passe pas par TooltipDataType.Spell/Macro
+-- (ex: barre de véhicule / OverrideActionBar sur Retail 12.1.x où tooltipData.id peut être secret)
+local function AppendActionStats(tooltip, slot)
+	local db = CastMetricsDB
+	if not db or not db.showTooltipStats then
+		return
+	end
+
+	if tooltip ~= GameTooltip or (tooltip.IsForbidden and tooltip:IsForbidden()) then
+		return
+	end
+
+	if not slot or ns.IsSecret(slot) or type(slot) ~= "number" then
+		return
+	end
+
+	if HasStatsHeader(tooltip) then
+		return
+	end
+
+	local parsed, tooltipSpellID = ns.TooltipParser.GetActionValues(slot)
+	if not parsed then
+		return
+	end
+
+	local spellID = (ns.ManaCalc and ns.ManaCalc.ResolveSpellID)
+			and ns.ManaCalc.ResolveSpellID(slot, tooltipSpellID)
+		or tooltipSpellID
+	RenderStatsToTooltip(tooltip, parsed, spellID)
+end
+
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
 	if Enum.TooltipDataType.Spell then
 		TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Spell, AppendSpellStats)
@@ -371,4 +406,11 @@ if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and
 	if Enum.TooltipDataType.Macro then
 		TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Macro, AppendSpellStats)
 	end
+	if Enum.TooltipDataType.PetAction then
+		TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.PetAction, AppendSpellStats)
+	end
+end
+
+if GameTooltip and GameTooltip.SetAction then
+	hooksecurefunc(GameTooltip, "SetAction", AppendActionStats)
 end

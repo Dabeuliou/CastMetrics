@@ -720,7 +720,7 @@ function TooltipParser.ParseLines(lines)
 	for i = 2, #lines do
 		local line = lines[i]
 		if line and not ns.IsSecret(line) then
-			if not detectedCooldown and i <= 5 then
+			if not detectedCooldown and i <= 6 then
 				if line.rightText and not ns.IsSecret(line.rightText) then
 					detectedCooldown = ParseCooldownText(line.rightText, rules)
 				end

@@ -11,6 +11,7 @@ local GCD_MAX_DURATION = 1.55
 -- Préfixes standards des barres d'action Blizzard (fallback si certains boutons ne sont pas dans ActionBarButtonEventsFrame)
 local BAR_PREFIXES = {
 	"ActionButton",
+	"OverrideActionBarButton",
 	"MultiBarBottomLeftButton",
 	"MultiBarBottomRightButton",
 	"MultiBarRightButton",

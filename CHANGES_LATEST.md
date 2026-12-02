@@ -1,11 +1,8 @@
-## [1.4.2] - 2026-11-30
+## [1.4.3] - 2026-12-02
 
-*Special thanks to **Beloute** for reporting weapon-damage scaling on WoW Forever (*Backstab* / *Attaque sournoise*) and beta-testing this release!*
+### Updated
+- **WoW Retail Patch 12.1.7 (`Interface: 120107`)**: Updated the Retail interface version to `120107` alongside WoW Forever (`16001`) after verifying 12.1.7 API changes.
 
 ### Added
-- **Weapon-damage spell scaling**: Calculate actual damage for percentage weapon-damage abilities (such as *Backstab* / *Attaque sournoise*, *Sinister Strike*, *Mortal Strike*, etc.) across `enUS`, `frFR`, `deDE`, and `esES` using `UnitDamage("player")` and `UnitRangedDamage("player")` (supporting main-hand, off-hand, and ranged weapons, plus optional flat bonuses like `plus 51`).
-- Cache weapon damage values on login, shapeshift, and equipment changes to stay compatible with *secret values* in combat.
-- Display the active addon version (`vX.Y.Z`) directly in `/cm debug` output.
-
-### Fixed
-- Fallback to joined tooltip lines when a damage description wraps across a line break without combo-point tiers.
+- **Vehicle & Override Action Bar tooltips**: Added `GameTooltip.SetAction` fallback and `Enum.TooltipDataType.PetAction` support so CastMetrics stats appear on vehicle / `OverrideActionBar` spells (including when `tooltipData.id` is secret).
+- Added `OverrideActionBarButton` to `BAR_PREFIXES`, extended cooldown header line scanning to line 6 for tooltips with a blank header line, and included `tooltipData.type` in `/cm debug`.
