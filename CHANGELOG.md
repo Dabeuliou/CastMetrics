@@ -2,6 +2,13 @@
 
 All notable changes to **CastMetrics** are documented in this file.
 
+## [1.4.4-beta.2] - 2026-12-02
+
+### Fixed
+- **Crit-weighted periodic DPS/HPS on Retail**: Calculate `Periodic DPS/HPS` from crit-weighted periodic damage/healing on Retail (matching `DPS/HPS` and `Weighted avg`), while keeping uncrit periodic rates on WoW Forever and non-crittable spells (`canCrit = false`).
+
+---
+
 ## [1.4.4-beta.1] - 2026-12-02
 
 ### Fixed

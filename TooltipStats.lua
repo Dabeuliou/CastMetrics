@@ -143,16 +143,10 @@ function TooltipStats.ComputeMetrics(parsed, spellID)
 		critPct, critMult = GetPlayerCritInfo(parsed.school, isHeal, powerType)
 	end
 
-	local weightedAvg = parsed.avg
-	if canCrit and critPct then
-		if ns.IS_RETAIL then
-			-- Sur Retail, les DoT / HoT peuvent aussi faire des coups critiques
-			weightedAvg = parsed.avg * (1 + (critPct / 100) * (critMult - 1))
-		elseif directAvg > 0 then
-			local weightedDirect = directAvg * (1 + (critPct / 100) * (critMult - 1))
-			weightedAvg = weightedDirect + dotAvg
-		end
-	end
+	local critFactor = (canCrit and critPct) and (1 + (critPct / 100) * (critMult - 1)) or 1
+	local weightedDirect = (directAvg > 0) and (directAvg * critFactor) or 0
+	local weightedDot = (dotAvg > 0) and (ns.IS_RETAIL and (dotAvg * critFactor) or dotAvg) or 0
+	local weightedAvg = (weightedDirect + weightedDot > 0) and (weightedDirect + weightedDot) or parsed.avg
 
 	local critDirect = (canCrit and directAvg > 0) and (directAvg * critMult) or nil
 	local critTick = (canCrit and directAvg == 0 and parsed.ticks and parsed.ticks > 1 and dotAvg > 0)
@@ -206,7 +200,7 @@ function TooltipStats.ComputeMetrics(parsed, spellID)
 	local castTag = hasCooldown and string.format(L["TAG_CD"], cdText) or execTag
 	local dps = weightedAvg / sustainedSec
 	local execDps = (isPurePeriodic and not hasCooldown) and (weightedAvg / effectiveSec) or nil
-	local dotDps = (dotAvg > 0 and parsed.duration and parsed.duration > 0) and (dotAvg / parsed.duration) or nil
+	local dotDps = (weightedDot > 0 and parsed.duration and parsed.duration > 0) and (weightedDot / parsed.duration) or nil
 
 	return {
 		isHeal = isHeal,
