@@ -697,6 +697,28 @@ local function ParseCooldownText(rawText, rules)
 	return nil
 end
 
+local function MergeParsedResults(base, extra)
+	if not base then
+		return extra
+	end
+	if not extra or extra.kind ~= base.kind then
+		return base
+	end
+
+	local minVal = base.min + extra.min
+	local maxVal = base.max + extra.max
+	return MakeResult(minVal, maxVal, base.kind, {
+		school = base.school or extra.school,
+		directMin = (base.directMin or 0) + (extra.directMin or 0),
+		directMax = (base.directMax or 0) + (extra.directMax or 0),
+		dotMin = (base.dotMin or 0) + (extra.dotMin or 0),
+		dotMax = (base.dotMax or 0) + (extra.dotMax or 0),
+		duration = base.duration or extra.duration,
+		ticks = base.ticks or extra.ticks,
+		canCrit = (base.canCrit ~= false) and (extra.canCrit ~= false),
+	})
+end
+
 -- Parcourt un tableau de lignes de tooltip (TooltipData.lines) et retourne (parsedResult, hadSecret)
 function TooltipParser.ParseLines(lines)
 	if not lines or ns.IsSecret(lines) then
@@ -734,7 +756,7 @@ function TooltipParser.ParseLines(lines)
 				else
 					local normLine = NormalizeText(line.leftText)
 					local lineHadCombo = false
-					local lineHadParsed = false
+					local lineParsed = nil
 					for subLine in normLine:gmatch("[^\r\n]+") do
 						local lowerSub = subLine:lower()
 						if lowerSub:find(comboHint, 1, true) then
@@ -763,13 +785,16 @@ function TooltipParser.ParseLines(lines)
 						elseif not firstParsed then
 							local parsed = TooltipParser.ParseLine(subLine)
 							if parsed then
-								firstParsed = parsed
-								lineHadParsed = true
+								lineParsed = MergeParsedResults(lineParsed, parsed)
 							end
 						end
 					end
-					if not lineHadCombo and not lineHadParsed and not firstParsed and normLine:find("[\r\n]") then
-						firstParsed = TooltipParser.ParseLine((normLine:gsub("[\r\n]+", " ")))
+					if not firstParsed then
+						if lineParsed then
+							firstParsed = lineParsed
+						elseif not lineHadCombo and normLine:find("[\r\n]") then
+							firstParsed = TooltipParser.ParseLine((normLine:gsub("[\r\n]+", " ")))
+						end
 					end
 				end
 			end
