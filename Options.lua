@@ -349,6 +349,9 @@ function ns.InitOptions()
 		L["OPT_SHOW_DAMAGE_TT"],
 		true,
 		function()
+			if ns.SyncCooldownTicker then
+				ns.SyncCooldownTicker()
+			end
 			ns.RequestUpdate(false)
 		end
 	)
@@ -406,6 +409,9 @@ function ns.InitOptions()
 		L["OPT_HIDE_ON_COOLDOWN_TT"],
 		true,
 		function()
+			if ns.SyncCooldownTicker then
+				ns.SyncCooldownTicker()
+			end
 			if ns.UpdateAllButtonCooldowns then
 				ns.UpdateAllButtonCooldowns()
 			end

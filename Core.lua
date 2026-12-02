@@ -237,6 +237,9 @@ SlashCmdList["CASTMETRICS"] = function(msg)
 		end
 	elseif cmd == "dmg" then
 		db.showDamage = not db.showDamage
+		if ns.SyncCooldownTicker then
+			ns.SyncCooldownTicker()
+		end
 		print("|cff00ccff[CastMetrics]|r " .. string.format(L["CMD_CENTER_STAT"], db.showDamage and L["STATE_ON"] or L["STATE_OFF"]))
 		ns.RequestUpdate(false)
 	elseif cmd == "casts" then

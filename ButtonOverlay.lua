@@ -210,7 +210,7 @@ local function ApplyCooldownVisibility(overlay)
 
 	local db = CastMetricsDB
 	local hasCenterContent = overlay.parsed or (db and db.centerStat == "casts")
-	if not db or not db.hideOnCooldown or not db.showDamage or not hasCenterContent then
+	if not db or not db.hideOnCooldown or not db.showDamage or not overlay.actionKind or not hasCenterContent then
 		target:SetAlpha(1)
 		return
 	end
@@ -525,12 +525,7 @@ local function RegisterButton(button)
 		if cdFrame.Clear then
 			hooksecurefunc(cdFrame, "Clear", OnCooldownEnd)
 		end
-		if cdFrame.HookScript then
-			cdFrame:HookScript("OnHide", OnCooldownEnd)
-			if cdFrame.HasScript and cdFrame:HasScript("OnCooldownDone") then
-				cdFrame:HookScript("OnCooldownDone", OnCooldownEnd)
-			end
-		end
+		-- Retail 12.1.7 interdit SetCooldownFromDurationObject avec des secrets si le frame Cooldown possède un script handler
 	end
 
 	UpdateButton(button, false)
@@ -547,6 +542,21 @@ function ns.UpdateAllButtonCooldowns()
 		if not button.IsVisible or button:IsVisible() then
 			ApplyCooldownVisibility(overlay)
 		end
+	end
+end
+
+local cooldownTicker = nil
+
+function ns.SyncCooldownTicker()
+	local db = CastMetricsDB
+	local shouldRun = (db ~= nil and db.hideOnCooldown == true and db.showDamage == true)
+	if shouldRun then
+		if not cooldownTicker and C_Timer and C_Timer.NewTicker then
+			cooldownTicker = C_Timer.NewTicker(0.25, ns.UpdateAllButtonCooldowns)
+		end
+	elseif cooldownTicker then
+		cooldownTicker:Cancel()
+		cooldownTicker = nil
 	end
 end
 
@@ -633,4 +643,6 @@ function ns.InitButtonOverlays()
 			RegisterButton(button)
 		end
 	end
+
+	ns.SyncCooldownTicker()
 end
