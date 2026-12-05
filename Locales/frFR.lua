@@ -98,7 +98,10 @@ local parser = {
 		"rend[^%.]-%d+[%.,]?%d*%s*%%%s+de%s+[^%.]-vie",
 		"récupérez[^%.]-%d+[%.,]?%d*%s*%%%s+de%s+[^%.]-vie",
 		"restaure[^%.]-%d+[%.,]?%d*%s*%%%s+de%s+[^%.]-vie",
-		"soigne",
+		"soigne[%s%p]",
+		"soignez[%s%p]",
+		"soignent[%s%p]",
+		"soigner[%s%p]",
 		"soins",
 	},
 	damageDetectPatterns = {
@@ -107,7 +110,7 @@ local parser = {
 		"dégâts?%s+[^%.]-arme",
 	},
 
-	healContextWords = { "soigne", "soins", "points?%s+de%s+vie" },
+	healContextWords = { "soigne[%s%p]", "soignez[%s%p]", "soignent[%s%p]", "soins", "points?%s+de%s+vie" },
 	damageContextWords = { "dégât", "degat", "inflige" },
 
 	schoolPatterns = {
@@ -126,7 +129,7 @@ local parser = {
 		{ pattern = "(%d+)%s+à%s+(%d+)%s+points?%s+de%s+vie", kind = "heal", range = true },
 		{ pattern = "(%d+)%s+à%s+(%d+)%s+points?%s+supplémentaires", useLineKind = true, range = true },
 		{ pattern = "(%d+)%s+à%s+(%d+)%s+supplémentaires", useLineKind = true, range = true },
-		{ pattern = "soigne[^%d%.]*(%d+)%s+à%s+(%d+)", kind = "heal", range = true, requiresLineKind = "heal" },
+		{ pattern = "soigne[%s%p][^%d%.]*(%d+)%s+à%s+(%d+)", kind = "heal", range = true, requiresLineKind = "heal" },
 		{ pattern = "pour%s+(%d+)%s+à%s+(%d+)", kind = "heal", range = true, requiresLineKind = "heal" },
 		{ pattern = "(%d+[%.,]?%d*)%s*%%%s+des?%s+dégâts?[^%d%.]-arme[^%d%.]-main gauche[^%d%.]-plus%s+(%d+)", kind = "damage", isWeaponPct = true, weaponSlot = "offhand" },
 		{ pattern = "(%d+[%.,]?%d*)%s*%%%s+des?%s+dégâts?[^%d%.]-arme[^%d%.]-à distance[^%d%.]-plus%s+(%d+)", kind = "damage", isWeaponPct = true, weaponSlot = "ranged" },
@@ -147,7 +150,7 @@ local parser = {
 		{ pattern = "(%d+)%s+points?%s+supplémentaires", useLineKind = true, range = false },
 		{ pattern = "(%d+)%s+supplémentaires", useLineKind = true, range = false },
 		{ pattern = "pour%s+(%d+)%s+points?", kind = "heal", range = false, requiresLineKind = "heal" },
-		{ pattern = "soigne[^%d%.]*(%d+)", kind = "heal", range = false, requiresLineKind = "heal" },
+		{ pattern = "soigne[%s%p][^%d%.]*(%d+)", kind = "heal", range = false, requiresLineKind = "heal", avoidNextWords = { "^%s*%%" } },
 	},
 
 	comboHintWord = "combo",

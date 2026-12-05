@@ -94,7 +94,8 @@ local parser = {
 	ignoreLineWords = { "sentado" },
 
 	healDetectPatterns = {
-		"sana[^%.]-%d+",
+		"sanas?[%s%p][^%.]-%d+",
+		"sanan[%s%p][^%.]-%d+",
 		"restaura[^%.]-%d+[^%.]-salud",
 		"%d+[%.,]?%d*%s*%%[^%.]-salud",
 		"%d+%s+p%.?%s+de%s+salud",
@@ -108,7 +109,7 @@ local parser = {
 		"daño de arma",
 	},
 
-	healContextWords = { "sana", "sanación", "salud" },
+	healContextWords = { "sanas?[%s%p]", "sanan[%s%p]", "sanación", "salud" },
 	damageContextWords = { "daño", "inflige" },
 
 	schoolPatterns = {
@@ -149,8 +150,8 @@ local parser = {
 		{ pattern = "(%d+[%.,]?%d*)%s+puntos?%s+adicionales", useLineKind = true, range = false },
 		{ pattern = "(%d+[%.,]?%d*)%s+adicionales", useLineKind = true, range = false },
 		{ pattern = "(%d+[%.,]?%d*)%s+p%.", useLineKind = true, range = false },
-		{ pattern = "sana[^%d%.]*(%d+[%.,]?%d*)%s+p%.", kind = "heal", range = false, requiresLineKind = "heal" },
-		{ pattern = "sana[^%d%.]*(%d+)", kind = "heal", range = false, requiresLineKind = "heal" },
+		{ pattern = "sanas?[%s%p][^%d%.]*(%d+[%.,]?%d*)%s+p%.", kind = "heal", range = false, requiresLineKind = "heal" },
+		{ pattern = "sanas?[%s%p][^%d%.]*(%d+)", kind = "heal", range = false, requiresLineKind = "heal", avoidNextWords = { "^%s*%%" } },
 	},
 
 	comboHintWord = "combo",

@@ -144,7 +144,7 @@ local parser = {
 		{ pattern = "heilt[^%d%%%.]*(%d+[%.,]?%d*)%s*%%%s+[^%.]-gesundheit", kind = "heal", requiresLineKind = "heal", isHealthPct = true },
 		{ pattern = "um%s+(%d+)%s+gesundheit",           kind = "heal",      range = false, requiresLineKind = "heal" },
 		{ pattern = "(%d+)%s+gesundheit",                kind = "heal",      range = false, requiresLineKind = "heal" },
-		{ pattern = "um%s+(%d+)[%s%.,;]",                kind = "heal",      range = false, requiresLineKind = "heal" },
+		{ pattern = "um%s+(%d+)[%s%.,;]",                kind = "heal",      range = false, requiresLineKind = "heal", avoidNextWords = { "^%s*%%" } },
 		{ pattern = "weitere%s+(%d+)",                   useLineKind = true, range = false },
 	},
 
