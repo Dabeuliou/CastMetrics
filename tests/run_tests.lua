@@ -80,19 +80,30 @@ for _, loc in ipairs({ "enUS", "frFR", "deDE", "esES" }) do
 			table.insert(lines, { leftText = txt })
 		end
 		local parsed = ns.TooltipParser.ParseLines(lines)
-		if parsed and parsed.avg and parsed.avg > 0 then
-			passed = passed + 1
+		if entry.expectNone then
+			if parsed == nil then
+				passed = passed + 1
+			else
+				failed = failed + 1
+				entry._failReason = string.format("FALSE POSITIVE (kind=%s, avg=%.1f)", tostring(parsed.kind), parsed.avg or 0)
+				table.insert(failures, entry)
+			end
 		else
-			failed = failed + 1
-			table.insert(failures, entry)
+			if parsed and parsed.avg and parsed.avg > 0 then
+				passed = passed + 1
+			else
+				failed = failed + 1
+				entry._failReason = "MISS"
+				table.insert(failures, entry)
+			end
 		end
 	end
 
 	totalPassed = totalPassed + passed
 	totalFailed = totalFailed + failed
-	print(string.format("[%s] %d/%d parsed (%d missed)", loc, passed, #entries, failed))
+	print(string.format("[%s] %d/%d parsed (%d failed)", loc, passed, #entries, failed))
 	for _, entry in ipairs(failures) do
-		print(string.format("  MISS %d (%s / %s):", entry.spellID, entry.class, entry.name))
+		print(string.format("  %s %d (%s / %s):", entry._failReason or "MISS", entry.spellID, entry.class, entry.name))
 		for idx, txt in ipairs(entry.lines) do
 			print(string.format("    [%d] %s", idx, txt))
 		end

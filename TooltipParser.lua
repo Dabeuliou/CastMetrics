@@ -399,6 +399,27 @@ function TooltipParser.ParseLine(rawText, fallbackKind)
 		for _, spec in ipairs(rules.chunkPatterns) do
 			if not spec.requiresLineKind or spec.requiresLineKind == lineKind then
 				local s, e, c1, c2 = lower:find(spec.pattern, pos)
+				if s then
+					if spec.range then
+						if c1 and c1:match("[%.%,]$") then
+							s = nil
+						elseif c2 and c2:match("[%.%,]$") then
+							if lower:sub(e - #c2 + 1, e) == c2 then
+								c2 = c2:sub(1, -2)
+								e = e - 1
+							else
+								s = nil
+							end
+						end
+					elseif c1 and c1:match("[%.%,]$") then
+						if lower:sub(e - #c1 + 1, e) == c1 then
+							c1 = c1:sub(1, -2)
+							e = e - 1
+						else
+							s = nil
+						end
+					end
+				end
 				if s and spec.avoidNextWords then
 					local tail = lower:sub(e + 1, e + 16)
 					for _, badNext in ipairs(spec.avoidNextWords) do
