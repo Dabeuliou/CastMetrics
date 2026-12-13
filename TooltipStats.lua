@@ -21,20 +21,55 @@ local function GetEfficiencyLabels(isHeal, powerType)
 end
 
 local HEADER_TEXT = "|cff00ccffCastMetrics|r"
+local renderedTooltips = setmetatable({}, { __mode = "k" })
+
+local function GetSafeNumLines(tooltip)
+	if not tooltip or not tooltip.NumLines then
+		return nil
+	end
+	local numLines = tooltip:NumLines()
+	if type(numLines) == "number" and not ns.IsSecret(numLines) then
+		return numLines
+	end
+	return nil
+end
+
+local function ResetTooltipRendered(tooltip)
+	if tooltip then
+		renderedTooltips[tooltip] = nil
+	end
+end
+
+local function MarkTooltipRendered(tooltip)
+	if not tooltip then
+		return
+	end
+	local numLines = GetSafeNumLines(tooltip)
+	renderedTooltips[tooltip] = (numLines and numLines > 0) and numLines or true
+end
 
 local function HasStatsHeader(tooltip)
-	local name = tooltip:GetName()
-	local numLines = tooltip:NumLines()
-	if not name or not numLines then
+	local safeNumLines = GetSafeNumLines(tooltip)
+	local state = tooltip and renderedTooltips[tooltip] or nil
+	if type(state) == "number" and safeNumLines then
+		if safeNumLines >= state then
+			return true
+		end
+		renderedTooltips[tooltip] = nil
+	elseif state == true then
+		return true
+	end
+
+	local name = tooltip and tooltip.GetName and tooltip:GetName() or nil
+	if not name or not safeNumLines or safeNumLines <= 0 then
 		return false
 	end
 
-	local startIdx = math.max(1, numLines - 10)
-	for i = startIdx, numLines do
+	for i = 1, safeNumLines do
 		local lineFS = _G[name .. "TextLeft" .. i]
 		if lineFS and lineFS.GetText then
 			local text = lineFS:GetText()
-			if text and not ns.IsSecret(text) and text == HEADER_TEXT then
+			if text and not ns.IsSecret(text) and (text == HEADER_TEXT or text == "CastMetrics") then
 				return true
 			end
 		end
@@ -333,6 +368,7 @@ local function RenderStatsToTooltip(tooltip, parsed, spellID)
 	end
 
 	tooltip:Show()
+	MarkTooltipRendered(tooltip)
 end
 
 local function AppendSpellStats(tooltip, data)
@@ -405,6 +441,18 @@ if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and
 	end
 end
 
-if GameTooltip and GameTooltip.SetAction then
-	hooksecurefunc(GameTooltip, "SetAction", AppendActionStats)
+if GameTooltip then
+	if GameTooltip.ClearLines then
+		hooksecurefunc(GameTooltip, "ClearLines", ResetTooltipRendered)
+	end
+	if GameTooltip.SetOwner then
+		hooksecurefunc(GameTooltip, "SetOwner", ResetTooltipRendered)
+	end
+	GameTooltip:HookScript("OnHide", ResetTooltipRendered)
+	if GameTooltip.HasScript and GameTooltip:HasScript("OnTooltipCleared") then
+		GameTooltip:HookScript("OnTooltipCleared", ResetTooltipRendered)
+	end
+	if GameTooltip.SetAction then
+		hooksecurefunc(GameTooltip, "SetAction", AppendActionStats)
+	end
 end

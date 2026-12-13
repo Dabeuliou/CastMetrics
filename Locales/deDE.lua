@@ -91,7 +91,7 @@ local ui = {
 
 local parser = {
 	thousandPattern = "(%d)[ %.](%d%d%d)",
-	ignoreLineWords = { "sitzen", "hinsetzen" },
+	ignoreLineWords = { "sitzen", "hinsetzen", "gebannt wird", "bannende" },
 
 	healDetectPatterns = {
 		"heilt[^%.]-%d+",

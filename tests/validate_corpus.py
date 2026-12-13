@@ -845,17 +845,16 @@ class LocaleParser:
                 if cp_res:
                     cp, tier_res = cp_res
                     combo_tiers[cp] = tier_res
-                else:
+                elif best_result is None:
                     parsed = self.parse_line(sub)
                     if parsed:
                         line_result = self.merge_results(line_result, parsed)
 
-            if not line_result and not combo_tiers and ("\n" in norm_line or "\r" in norm_line):
-                joined = re.sub(r"[\r\n]+", " ", norm_line)
-                line_result = self.parse_line(joined)
-
-            if line_result:
-                if best_result is None or line_result["avg"] > best_result["avg"]:
+            if best_result is None:
+                if not line_result and not combo_tiers and ("\n" in norm_line or "\r" in norm_line):
+                    joined = re.sub(r"[\r\n]+", " ", norm_line)
+                    line_result = self.parse_line(joined)
+                if line_result:
                     best_result = line_result
 
         if combo_tiers:
@@ -1006,6 +1005,66 @@ REGRESSION_CASES = [
             "30 Fury 20 yd range",
             "Channeled (2 sec cast)",
             "Blasts all enemies in front of you for up to 4020 Chaos damage over 2 sec. When Eye Beam finishes fully channeling, your Haste is increased by an additional 8% for 8 sec.",
+        ],
+    },
+    {
+        "name": "Horion de flamme dispel backlash ignored (frFR)",
+        "locale": "frFR",
+        "expectNone": False,
+        "expectedAvg": 45.0,
+        "lines": [
+            "Horion de flamme",
+            "40 m de portée",
+            "Instantané",
+            "Enflamme la cible et lui inflige 7 points de dégâts volcaniques, puis 38 supplémentaires en 18 s.\n\nHorion de flamme peut être appliqué à un maximum de 6 cibles.\n\nLa dissipation de Horion de flamme provoque une éruption volcanique explosive sous le personnage adverse qui le dissipe, ce qui lui inflige 1016 points de dégâts volcaniques et le projette dans les airs.",
+        ],
+    },
+    {
+        "name": "Flame Shock dispel backlash ignored (enUS)",
+        "locale": "enUS",
+        "expectNone": False,
+        "expectedAvg": 712.0,
+        "lines": [
+            "Flame Shock",
+            "40 yd range",
+            "Instant",
+            "Sears the target with fire, causing 112 Volcanic damage and then an additional 600 Volcanic damage over 18 sec.\n\nFlame Shock can be applied to a maximum of 6 targets.\n\nIf Flame Shock is dispelled, a volcanic eruption wells up beneath the dispeller, exploding for 15876 Volcanic damage and knocking them into the air",
+        ],
+    },
+    {
+        "name": "Flammenschock dispel backlash ignored (deDE)",
+        "locale": "deDE",
+        "expectNone": False,
+        "expectedAvg": 712.0,
+        "lines": [
+            "Flammenschock",
+            "40 Meter Reichweite",
+            "Sofort",
+            "Versengt das Ziel mit Feuer und verursacht 112 Vulkanschaden sowie anschließend im Verlauf von 18 Sek. 600 zusätzlichen Vulkanschaden.\n\nEs können maximal 6 Ziele mit 'Flammenschock' belegt werden.\n\nWenn 'Flammenschock' gebannt wird, bricht unter dem Bannenden ein Vulkan aus, der 15876 Vulkanschaden verursacht und ihn in die Luft schleudert",
+        ],
+    },
+    {
+        "name": "Choque de llamas dispel backlash ignored (esES)",
+        "locale": "esES",
+        "expectNone": False,
+        "expectedAvg": 712.0,
+        "lines": [
+            "Choque de llamas",
+            "Alcance de 40 m",
+            "Instante",
+            "Abrasa al objetivo y le inflige 112 p. de daño Volcánico y 600 p. de daño Volcánico más a lo largo de 18 s.\n\nChoque de llamas se puede aplicar a un máximo de 6 objetivos.\n\nSi Choque de llamas se disipa, surge bajo quien lo haya disipado una erupción volcánica que explota y le inflige 15876 p. de daño Volcánico, además de lanzarlo por los aires",
+        ],
+    },
+    {
+        "name": "Regain active heal + dispel kept (frFR)",
+        "locale": "frFR",
+        "expectNone": False,
+        "expectedAvg": 4500.0,
+        "lines": [
+            "Regain",
+            "40 m de portée",
+            "Instantané",
+            "Rend 4500 points de vie à tous les membres du groupe ou du raid à moins de 40 m et dissipe tous les effets néfastes de magie, de poison et de maladie.",
         ],
     },
 ]
