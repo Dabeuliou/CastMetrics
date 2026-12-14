@@ -343,9 +343,17 @@ local function UpdateButton(button, onlyMana)
 		overlay.container:SetFrameLevel(targetLevel)
 	end
 
-	-- Si seule la mana/ressource a changé et que l'action est identique, on évite de re-parser le tooltip
+	local liveSpellID
+	if actionKind == "action" and ns.ManaCalc and ns.ManaCalc.ResolveSpellID then
+		liveSpellID = ns.ManaCalc.ResolveSpellID(actionValue, nil)
+	elseif actionKind == "spell" then
+		liveSpellID = actionValue
+	end
+
+	-- Si seule la mana/ressource a changé et que le slot ET le sort sont identiques, on évite de re-parser le tooltip
 	local actionKey = actionKind .. ":" .. tostring(actionValue)
 	local sameAction = (overlay.actionKey == actionKey)
+		and (liveSpellID == nil or overlay.resolvedSpellID == nil or liveSpellID == overlay.resolvedSpellID)
 	local needTooltip = (not onlyMana) or (not sameAction)
 	if needTooltip then
 		overlay.actionKey = actionKey
@@ -367,10 +375,7 @@ local function UpdateButton(button, onlyMana)
 		end
 	end
 
-	local resolvedID = overlay.spellID
-	if actionKind == "action" and ns.ManaCalc and ns.ManaCalc.ResolveSpellID then
-		resolvedID = ns.ManaCalc.ResolveSpellID(actionValue, overlay.spellID) or overlay.spellID
-	end
+	local resolvedID = liveSpellID or overlay.spellID
 	overlay.actionKind = actionKind
 	overlay.actionValue = actionValue
 	overlay.resolvedSpellID = resolvedID

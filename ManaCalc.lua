@@ -125,8 +125,8 @@ end
 function ManaCalc.CacheMaxPowers()
 	for powerType in pairs(PRIMARY_POWER_TYPES) do
 		local rawMax = UnitPowerMax("player", powerType)
-		if rawMax and not ns.IsSecret(rawMax) and rawMax > 0 then
-			lastKnownMaxPower[powerType] = rawMax
+		if rawMax and not ns.IsSecret(rawMax) then
+			lastKnownMaxPower[powerType] = (rawMax > 0) and rawMax or nil
 		end
 	end
 end

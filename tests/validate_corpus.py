@@ -591,6 +591,8 @@ class LocaleParser:
     def make_result(self, min_v: float, max_v: float, kind: str, details: dict[str, Any] | None = None) -> dict[str, Any]:
         if max_v < min_v:
             min_v, max_v = max_v, min_v
+        if max_v <= 0:
+            return None
         d = details or {}
         return {
             "min": min_v,
@@ -686,6 +688,7 @@ class LocaleParser:
             if best_min is not None and best_max is not None and best_kind:
                 if best_max < best_min:
                     best_min, best_max = best_max, best_min
+            if best_min is not None and best_max is not None and best_kind and best_max > 0:
                 mult = self.get_tick_multiplier(lower, best_start, best_end)
                 seg_min = best_min * mult
                 seg_max = best_max * mult
@@ -829,33 +832,38 @@ class LocaleParser:
             if not norm_line:
                 continue
 
-            sub_lines = [s for s in re.split(r"[\r\n]+", norm_line) if s]
-            line_result = None
-            for sub in sub_lines:
-                lower = lua_lower(sub)
-                if (self.combo_hint_word and self.combo_hint_word in lower) or self.detect_context_kind(lower):
-                    ctx_kind = self.detect_context_kind(lower) or self.detect_line_kind(lower)
-                    if ctx_kind:
-                        combo_kind = ctx_kind
-                    ctx_school = self.detect_school(lower)
-                    if ctx_school:
-                        combo_school = ctx_school
+            norm_clean = norm_line.replace("\r\n", "\n").replace("\r", "\n")
+            paragraphs = [p for p in re.split(r"\n[ \t]*\n+", norm_clean) if p]
+            for paragraph in paragraphs:
+                sub_lines = [s for s in paragraph.split("\n") if s]
+                para_had_combo = False
+                para_result = None
+                for sub in sub_lines:
+                    lower = lua_lower(sub)
+                    if (self.combo_hint_word and self.combo_hint_word in lower) or self.detect_context_kind(lower):
+                        ctx_kind = self.detect_context_kind(lower) or self.detect_line_kind(lower)
+                        if ctx_kind:
+                            combo_kind = ctx_kind
+                        ctx_school = self.detect_school(lower)
+                        if ctx_school:
+                            combo_school = ctx_school
 
-                cp_res = self.parse_combo_tier_line(sub, combo_kind, combo_school)
-                if cp_res:
-                    cp, tier_res = cp_res
-                    combo_tiers[cp] = tier_res
-                elif best_result is None:
-                    parsed = self.parse_line(sub)
-                    if parsed:
-                        line_result = self.merge_results(line_result, parsed)
+                    cp_res = self.parse_combo_tier_line(sub, combo_kind, combo_school)
+                    if cp_res:
+                        para_had_combo = True
+                        cp, tier_res = cp_res
+                        combo_tiers[cp] = tier_res
+                    elif best_result is None:
+                        parsed = self.parse_line(sub)
+                        if parsed:
+                            para_result = self.merge_results(para_result, parsed)
 
-            if best_result is None:
-                if not line_result and not combo_tiers and ("\n" in norm_line or "\r" in norm_line):
-                    joined = re.sub(r"[\r\n]+", " ", norm_line)
-                    line_result = self.parse_line(joined)
-                if line_result:
-                    best_result = line_result
+                if best_result is None:
+                    if not para_result and not para_had_combo and "\n" in paragraph:
+                        joined = re.sub(r"\n+", " ", paragraph)
+                        para_result = self.parse_line(joined)
+                    if para_result:
+                        best_result = para_result
 
         if combo_tiers:
             max_cp = max(combo_tiers.keys())
@@ -1065,6 +1073,52 @@ REGRESSION_CASES = [
             "40 m de portée",
             "Instantané",
             "Rend 4500 points de vie à tous les membres du groupe ou du raid à moins de 40 m et dissipe tous les effets néfastes de magie, de poison et de maladie.",
+        ],
+    },
+    {
+        "name": "Zero damage guard (frFR)",
+        "locale": "frFR",
+        "expectNone": True,
+        "lines": [
+            "Frappe transitoire",
+            "Instantané",
+            "Inflige 0 points de dégâts physiques.",
+        ],
+    },
+    {
+        "name": "Impact foudroyant paragraph boundary (frFR)",
+        "locale": "frFR",
+        "expectNone": False,
+        "expectedAvg": 397.0,
+        "lines": [
+            "Impact foudroyant",
+            "Mana : 4 | Allonge",
+            "Instantané | 14 s de recharge",
+            "Vous électrocutez les adversaires devant vous et leur infligez 397 points de dégâts de nature.\n\nVos armes sont améliorées pendant 12 s, ce qui permet à vos techniques Frappe-tempête et Fouet de lave de décharger 211 points de dégâts de nature répartis entre un maximum de 5 cibles devant vous.",
+        ],
+    },
+    {
+        "name": "Crash Lightning paragraph boundary (enUS)",
+        "locale": "enUS",
+        "expectNone": False,
+        "expectedAvg": 397.0,
+        "lines": [
+            "Crash Lightning",
+            "4 Mana | Melee Range",
+            "Instant | 14 sec cooldown",
+            "Electrocutes all enemies in front of you, dealing 397 Nature damage.\n\nHitting 2 or more targets enhances your weapons for 12 sec, causing Stormstrike and Lava Lash to also deal 211 Nature damage to up to 5 targets in front of you.",
+        ],
+    },
+    {
+        "name": "Single-newline direct + DoT merge preserved (frFR)",
+        "locale": "frFR",
+        "expectNone": False,
+        "expectedAvg": 800.0,
+        "lines": [
+            "Plaie test",
+            "Allonge",
+            "Instantané",
+            "Inflige 500 points de dégâts physiques.\nInflige 300 points de dégâts physiques en 6 s.",
         ],
     },
 ]

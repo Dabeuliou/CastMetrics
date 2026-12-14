@@ -2,6 +2,14 @@
 
 All notable changes to **CastMetrics** are documented in this file.
 
+## [1.4.8] - 2026-12-14
+
+### Fixed
+- **Buttons stuck at `0` after changing specialization**: Rejected transient `0`-damage/heal parses in `TooltipParser.lua` (`MakeResult` and `ParseLine`), cleared stale `lastKnownMaxPower` entries on spec switch in `ManaCalc.CacheMaxPowers`, tracked `spellID` changes within the same action slot in `ButtonOverlay.UpdateButton`, and added specialization, talent, level-up, and stat recalculation listeners (`PLAYER_SPECIALIZATION_CHANGED`, `ACTIVE_PLAYER_SPECIALIZATION_CHANGED`, `PLAYER_TALENT_UPDATE`, `TRAIT_CONFIG_UPDATED`, `PLAYER_LEVEL_UP`, `UNIT_STATS`, `UNIT_DAMAGE`, `UNIT_ATTACK_POWER`, `SPELL_POWER_CHANGED`, `COMBAT_RATING_UPDATE`) with `pcall` registration and a `0.6s` follow-up refresh in `Core.lua`.
+- **Secondary buff paragraphs no longer summed into primary spell damage (e.g. *Crash Lightning* / *Impact foudroyant*)**: Updated `TooltipParser.ParseLines` to split tooltip text blocks on blank-line paragraph boundaries (`\n\n`) and stop after the first damage/healing paragraph, while preserving single-newline (`\n`) direct + DoT merging within the same paragraph.
+
+---
+
 ## [1.4.7] - 2026-12-13
 
 ### Fixed

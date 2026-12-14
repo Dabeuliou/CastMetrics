@@ -347,10 +347,7 @@ function events.ADDON_LOADED(loadedAddon)
 	end
 end
 
-function events.PLAYER_ENTERING_WORLD()
-	if ns.InitButtonOverlays then
-		ns.InitButtonOverlays()
-	end
+local function RefreshPlayerCaches()
 	if ns.TooltipParser and ns.TooltipParser.CacheMaxHealth then
 		ns.TooltipParser.CacheMaxHealth()
 	end
@@ -360,6 +357,31 @@ function events.PLAYER_ENTERING_WORLD()
 	if ns.ManaCalc and ns.ManaCalc.CacheMaxPowers then
 		ns.ManaCalc.CacheMaxPowers()
 	end
+end
+
+local specRefreshScheduled = false
+local function FlushSpecRefresh()
+	specRefreshScheduled = false
+	RefreshPlayerCaches()
+	ns.RequestUpdate(false)
+end
+
+-- Un changement de spé/talents recalcule parfois les tooltips et stats de manière asynchrone :
+-- on rafraîchit tout de suite puis une seconde fois après stabilisation.
+local function ScheduleSpecRefresh()
+	RefreshPlayerCaches()
+	ns.RequestUpdate(false)
+	if not specRefreshScheduled then
+		specRefreshScheduled = true
+		C_Timer.After(0.6, FlushSpecRefresh)
+	end
+end
+
+function events.PLAYER_ENTERING_WORLD()
+	if ns.InitButtonOverlays then
+		ns.InitButtonOverlays()
+	end
+	RefreshPlayerCaches()
 	ns.RequestUpdate(false)
 end
 
@@ -376,15 +398,7 @@ function events.UPDATE_BONUS_ACTIONBAR()
 end
 
 function events.UPDATE_SHAPESHIFT_FORM()
-	if ns.TooltipParser and ns.TooltipParser.CacheMaxHealth then
-		ns.TooltipParser.CacheMaxHealth()
-	end
-	if ns.TooltipParser and ns.TooltipParser.CacheWeaponDamage then
-		ns.TooltipParser.CacheWeaponDamage()
-	end
-	if ns.ManaCalc and ns.ManaCalc.CacheMaxPowers then
-		ns.ManaCalc.CacheMaxPowers()
-	end
+	RefreshPlayerCaches()
 	ns.RequestUpdate(false)
 end
 
@@ -410,27 +424,80 @@ function events.SPELL_UPDATE_CHARGES()
 end
 
 function events.SPELLS_CHANGED()
-	ns.RequestUpdate(false)
+	ScheduleSpecRefresh()
+end
+
+function events.PLAYER_SPECIALIZATION_CHANGED(unitTarget)
+	if not unitTarget or unitTarget == "player" then
+		ScheduleSpecRefresh()
+	end
+end
+
+function events.ACTIVE_PLAYER_SPECIALIZATION_CHANGED()
+	ScheduleSpecRefresh()
+end
+
+function events.PLAYER_TALENT_UPDATE()
+	ScheduleSpecRefresh()
+end
+
+function events.TRAIT_CONFIG_UPDATED()
+	ScheduleSpecRefresh()
+end
+
+function events.PLAYER_LEVEL_UP()
+	ScheduleSpecRefresh()
 end
 
 function events.PLAYER_EQUIPMENT_CHANGED()
-	if ns.TooltipParser and ns.TooltipParser.CacheWeaponDamage then
-		ns.TooltipParser.CacheWeaponDamage()
-	end
+	RefreshPlayerCaches()
 	ns.RequestUpdate(false)
 end
 
-local auraTimerScheduled = false
-local function FlushAuraUpdate()
-	auraTimerScheduled = false
+local statTimerScheduled = false
+local function FlushStatUpdate()
+	statTimerScheduled = false
+	RefreshPlayerCaches()
 	ns.RequestUpdate(false)
+end
+
+local function ScheduleStatUpdate()
+	if not statTimerScheduled then
+		statTimerScheduled = true
+		C_Timer.After(0.25, FlushStatUpdate)
+	end
 end
 
 function events.UNIT_AURA(unitTarget)
-	if unitTarget == "player" and not auraTimerScheduled then
-		auraTimerScheduled = true
-		C_Timer.After(0.25, FlushAuraUpdate)
+	if unitTarget == "player" then
+		ScheduleStatUpdate()
 	end
+end
+
+function events.UNIT_STATS(unitTarget)
+	if unitTarget == "player" then
+		ScheduleStatUpdate()
+	end
+end
+
+function events.UNIT_DAMAGE(unitTarget)
+	if unitTarget == "player" then
+		ScheduleStatUpdate()
+	end
+end
+
+function events.UNIT_ATTACK_POWER(unitTarget)
+	if unitTarget == "player" then
+		ScheduleStatUpdate()
+	end
+end
+
+function events.SPELL_POWER_CHANGED()
+	ScheduleStatUpdate()
+end
+
+function events.COMBAT_RATING_UPDATE()
+	ScheduleStatUpdate()
 end
 
 function events.UNIT_POWER_UPDATE(unitTarget)
@@ -451,7 +518,7 @@ end
 -- Frame invisible dédiée uniquement à l'écoute des événements
 local eventFrame = CreateFrame("Frame")
 for eventName in pairs(events) do
-	eventFrame:RegisterEvent(eventName)
+	pcall(eventFrame.RegisterEvent, eventFrame, eventName)
 end
 
 eventFrame:SetScript("OnEvent", function(_, event, ...)

@@ -185,6 +185,9 @@ local function MakeResult(minVal, maxVal, kind, details)
 	if maxNum < minNum then
 		minNum, maxNum = maxNum, minNum
 	end
+	if maxNum <= 0 then
+		return nil
+	end
 
 	return {
 		min = minNum,
@@ -476,7 +479,9 @@ function TooltipParser.ParseLine(rawText, fallbackKind)
 			if bestMax < bestMin then
 				bestMin, bestMax = bestMax, bestMin
 			end
+		end
 
+		if bestMin and bestMax and bestMax > 0 then
 			local mult = GetTickMultiplier(lower, bestStart, bestEnd, rules)
 			local segMin = bestMin * mult
 			local segMax = bestMax * mult
@@ -776,45 +781,48 @@ function TooltipParser.ParseLines(lines)
 					hadSecret = true
 				else
 					local normLine = NormalizeText(line.leftText)
-					local lineHadCombo = false
-					local lineParsed = nil
-					for subLine in normLine:gmatch("[^\r\n]+") do
-						local lowerSub = subLine:lower()
-						if lowerSub:find(comboHint, 1, true) then
-							sawComboHint = true
-						end
-						if not contextKind then
-							contextKind = DetectContextKind(lowerSub, rules)
-						end
-						if not contextSchool then
-							contextSchool = DetectSchool(lowerSub, rules)
-						end
+					local paragraphsStr = normLine:gsub("\r\n", "\n"):gsub("\r", "\n"):gsub("\n[ \t]*\n+", "\0")
+					for paragraph in paragraphsStr:gmatch("%Z+") do
+						local paraHadCombo = false
+						local paraParsed = nil
+						for subLine in paragraph:gmatch("[^\n]+") do
+							local lowerSub = subLine:lower()
+							if lowerSub:find(comboHint, 1, true) then
+								sawComboHint = true
+							end
+							if not contextKind then
+								contextKind = DetectContextKind(lowerSub, rules)
+							end
+							if not contextSchool then
+								contextSchool = DetectSchool(lowerSub, rules)
+							end
 
-						local cp, tierResult = ParseComboTierLine(subLine, contextKind, contextSchool, rules)
-						if cp and tierResult then
-							lineHadCombo = true
-							if not comboTiers[cp] then
-								comboCount = comboCount + 1
-							end
-							comboTiers[cp] = tierResult
-							if not comboMinTier or cp < comboMinTier then
-								comboMinTier = cp
-							end
-							if not comboMaxTier or cp > comboMaxTier then
-								comboMaxTier = cp
-							end
-						elseif not firstParsed then
-							local parsed = TooltipParser.ParseLine(subLine)
-							if parsed then
-								lineParsed = MergeParsedResults(lineParsed, parsed)
+							local cp, tierResult = ParseComboTierLine(subLine, contextKind, contextSchool, rules)
+							if cp and tierResult then
+								paraHadCombo = true
+								if not comboTiers[cp] then
+									comboCount = comboCount + 1
+								end
+								comboTiers[cp] = tierResult
+								if not comboMinTier or cp < comboMinTier then
+									comboMinTier = cp
+								end
+								if not comboMaxTier or cp > comboMaxTier then
+									comboMaxTier = cp
+								end
+							elseif not firstParsed then
+								local parsed = TooltipParser.ParseLine(subLine)
+								if parsed then
+									paraParsed = MergeParsedResults(paraParsed, parsed)
+								end
 							end
 						end
-					end
-					if not firstParsed then
-						if lineParsed then
-							firstParsed = lineParsed
-						elseif not lineHadCombo and normLine:find("[\r\n]") then
-							firstParsed = TooltipParser.ParseLine((normLine:gsub("[\r\n]+", " ")))
+						if not firstParsed then
+							if paraParsed then
+								firstParsed = paraParsed
+							elseif not paraHadCombo and paragraph:find("\n") then
+								firstParsed = TooltipParser.ParseLine((paragraph:gsub("\n+", " ")))
+							end
 						end
 					end
 				end
