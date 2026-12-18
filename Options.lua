@@ -305,6 +305,20 @@ local function GetCenterStatOptions()
 	return container:GetData()
 end
 
+local function GetTooltipModifierOptions()
+	local L = ns.L
+	local container = Settings.CreateControlTextContainer()
+	container:Add("ALWAYS", L["OPT_MOD_ALWAYS"])
+	container:Add("SHIFT", L["OPT_MOD_SHIFT"])
+	container:Add("CTRL", L["OPT_MOD_CTRL"])
+	container:Add("ALT", L["OPT_MOD_ALT"])
+	container:Add("SHIFT-CTRL", L["OPT_MOD_SHIFT_CTRL"])
+	container:Add("SHIFT-ALT", L["OPT_MOD_SHIFT_ALT"])
+	container:Add("CTRL-ALT", L["OPT_MOD_CTRL_ALT"])
+	container:Add("SHIFT-CTRL-ALT", L["OPT_MOD_SHIFT_CTRL_ALT"])
+	return container:GetData()
+end
+
 local function GetPreviewSpellOptions()
 	local L = ns.L
 	local container = Settings.CreateControlTextContainer()
@@ -485,13 +499,40 @@ function ns.InitOptions()
 		end
 	)
 
-	RegisterCheckbox(
+	local _, showTooltipInitializer = RegisterCheckbox(
 		category,
 		"showTooltipStats",
 		L["OPT_SHOW_TOOLTIP_STATS"],
 		L["OPT_SHOW_TOOLTIP_STATS_TT"],
 		true
 	)
+
+	local tooltipModifierSetting = Settings.RegisterProxySetting(
+		category,
+		"CM_tooltipModifier",
+		GetVarType("String"),
+		L["OPT_TOOLTIP_MODIFIER"],
+		"ALWAYS",
+		function()
+			return (CastMetricsDB and CastMetricsDB.tooltipModifier) or "ALWAYS"
+		end,
+		function(value)
+			if CastMetricsDB then
+				CastMetricsDB.tooltipModifier = value
+			end
+		end
+	)
+	local tooltipModifierInitializer = Settings.CreateDropdown(
+		category,
+		tooltipModifierSetting,
+		GetTooltipModifierOptions,
+		L["OPT_TOOLTIP_MODIFIER_TT"]
+	)
+	if tooltipModifierInitializer and tooltipModifierInitializer.SetParentInitializer and showTooltipInitializer then
+		tooltipModifierInitializer:SetParentInitializer(showTooltipInitializer, function()
+			return CastMetricsDB and CastMetricsDB.showTooltipStats
+		end)
+	end
 
 	-- 4. Sélection du sort affiché dans le bouton d'exemple
 	local previewSpellSetting = Settings.RegisterProxySetting(

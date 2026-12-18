@@ -22,6 +22,8 @@ end
 
 local HEADER_TEXT = "|cff00ccffCastMetrics|r"
 local renderedTooltips = setmetatable({}, { __mode = "k" })
+local tooltipContext = setmetatable({}, { __mode = "k" })
+local isRefreshingTooltip = false
 
 local function GetSafeNumLines(tooltip)
 	if not tooltip or not tooltip.NumLines then
@@ -40,12 +42,35 @@ local function ResetTooltipRendered(tooltip)
 	end
 end
 
+local function ClearTooltipContext(tooltip)
+	if tooltip then
+		renderedTooltips[tooltip] = nil
+		tooltipContext[tooltip] = nil
+	end
+end
+
 local function MarkTooltipRendered(tooltip)
 	if not tooltip then
 		return
 	end
 	local numLines = GetSafeNumLines(tooltip)
 	renderedTooltips[tooltip] = (numLines and numLines > 0) and numLines or true
+end
+
+local function IsTooltipModifierSatisfied(mod)
+	if not mod or mod == "" or mod == "ALWAYS" then
+		return true
+	end
+	if mod:find("SHIFT", 1, true) and not (IsShiftKeyDown and IsShiftKeyDown()) then
+		return false
+	end
+	if mod:find("CTRL", 1, true) and not (IsControlKeyDown and IsControlKeyDown()) then
+		return false
+	end
+	if mod:find("ALT", 1, true) and not (IsAltKeyDown and IsAltKeyDown()) then
+		return false
+	end
+	return true
 end
 
 local function HasStatsHeader(tooltip)
@@ -381,15 +406,23 @@ local function AppendSpellStats(tooltip, data)
 		return
 	end
 
-	if HasStatsHeader(tooltip) then
-		return
-	end
-
 	if not data or ns.IsSecret(data) or not data.lines or ns.IsSecret(data.lines) then
 		return
 	end
 
 	local spellID = ResolveTooltipSpellID(data)
+	if not tooltipContext[tooltip] or tooltipContext[tooltip].kind ~= "action" then
+		tooltipContext[tooltip] = { kind = "data", spellID = spellID }
+	end
+
+	if not IsTooltipModifierSatisfied(db.tooltipModifier) then
+		return
+	end
+
+	if HasStatsHeader(tooltip) then
+		return
+	end
+
 	local parsed = ns.TooltipParser.ParseLines(data.lines)
 	if not parsed then
 		return
@@ -414,6 +447,12 @@ local function AppendActionStats(tooltip, slot)
 		return
 	end
 
+	tooltipContext[tooltip] = { kind = "action", slot = slot }
+
+	if not IsTooltipModifierSatisfied(db.tooltipModifier) then
+		return
+	end
+
 	if HasStatsHeader(tooltip) then
 		return
 	end
@@ -427,6 +466,44 @@ local function AppendActionStats(tooltip, slot)
 			and ns.ManaCalc.ResolveSpellID(slot, tooltipSpellID)
 		or tooltipSpellID
 	RenderStatsToTooltip(tooltip, parsed, spellID)
+end
+
+function TooltipStats.OnModifierStateChanged()
+	if isRefreshingTooltip then
+		return
+	end
+
+	local db = CastMetricsDB
+	if not db or not db.showTooltipStats then
+		return
+	end
+	if not db.tooltipModifier or db.tooltipModifier == "" or db.tooltipModifier == "ALWAYS" then
+		return
+	end
+	if not GameTooltip or not GameTooltip:IsShown() or (GameTooltip.IsForbidden and GameTooltip:IsForbidden()) then
+		return
+	end
+
+	local ctx = tooltipContext[GameTooltip]
+	if not ctx then
+		return
+	end
+
+	local shouldShow = IsTooltipModifierSatisfied(db.tooltipModifier)
+	local isShown = (renderedTooltips[GameTooltip] ~= nil)
+	if shouldShow == isShown then
+		return
+	end
+
+	isRefreshingTooltip = true
+	if ctx.kind == "action" and ctx.slot and GameTooltip.SetAction then
+		pcall(GameTooltip.SetAction, GameTooltip, ctx.slot)
+	elseif GameTooltip.RefreshData then
+		pcall(GameTooltip.RefreshData, GameTooltip)
+	elseif ctx.spellID and GameTooltip.SetSpellByID then
+		pcall(GameTooltip.SetSpellByID, GameTooltip, ctx.spellID)
+	end
+	isRefreshingTooltip = false
 end
 
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
@@ -446,9 +523,9 @@ if GameTooltip then
 		hooksecurefunc(GameTooltip, "ClearLines", ResetTooltipRendered)
 	end
 	if GameTooltip.SetOwner then
-		hooksecurefunc(GameTooltip, "SetOwner", ResetTooltipRendered)
+		hooksecurefunc(GameTooltip, "SetOwner", ClearTooltipContext)
 	end
-	GameTooltip:HookScript("OnHide", ResetTooltipRendered)
+	GameTooltip:HookScript("OnHide", ClearTooltipContext)
 	if GameTooltip.HasScript and GameTooltip:HasScript("OnTooltipCleared") then
 		GameTooltip:HookScript("OnTooltipCleared", ResetTooltipRendered)
 	end

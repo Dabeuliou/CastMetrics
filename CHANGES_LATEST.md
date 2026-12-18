@@ -1,5 +1,5 @@
-## [1.4.8] - 2026-12-14
+## [1.5.0] - 2026-12-18
 
-### Fixed
-- **Buttons stuck at `0` after changing specialization**: Rejected transient `0`-damage/heal parses in `TooltipParser.lua` (`MakeResult` and `ParseLine`), cleared stale `lastKnownMaxPower` entries on spec switch in `ManaCalc.CacheMaxPowers`, tracked `spellID` changes within the same action slot in `ButtonOverlay.UpdateButton`, and added specialization, talent, level-up, and stat recalculation listeners (`PLAYER_SPECIALIZATION_CHANGED`, `ACTIVE_PLAYER_SPECIALIZATION_CHANGED`, `PLAYER_TALENT_UPDATE`, `TRAIT_CONFIG_UPDATED`, `PLAYER_LEVEL_UP`, `UNIT_STATS`, `UNIT_DAMAGE`, `UNIT_ATTACK_POWER`, `SPELL_POWER_CHANGED`, `COMBAT_RATING_UPDATE`) with `pcall` registration and a `0.6s` follow-up refresh in `Core.lua`.
-- **Secondary buff paragraphs no longer summed into primary spell damage (e.g. *Crash Lightning* / *Impact foudroyant*)**: Updated `TooltipParser.ParseLines` to split tooltip text blocks on blank-line paragraph boundaries (`\n\n`) and stop after the first damage/healing paragraph, while preserving single-newline (`\n`) direct + DoT merging within the same paragraph.
+### Added
+- **Configurable tooltip modifier key (`tooltipModifier`)**: Choose whether CastMetrics tooltip stats are always shown (`ALWAYS`, default) or only displayed while holding a modifier key or combination (`SHIFT`, `CTRL`, `ALT`, `SHIFT-CTRL`, `SHIFT-ALT`, `CTRL-ALT`, `SHIFT-CTRL-ALT`), with instant live show/hide on `MODIFIER_STATE_CHANGED` without moving the mouse.
+- Added the **Tooltip display key** dropdown under *Show detailed stats in tooltip* in the options panel (localized in `enUS`, `frFR`, `deDE`, and `esES`), slash command support (`/cm tooltip <modifier>`), and `tooltipModifier` output in `/cm debug`.

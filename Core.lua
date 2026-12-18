@@ -13,6 +13,7 @@ local DEFAULT_DB = {
 	castsFontSize = 10,
 	castsThreshold = 0, -- 0 = toujours afficher, >0 = afficher si lancers <= seuil
 	showTooltipStats = true,
+	tooltipModifier = "ALWAYS", -- "ALWAYS", "SHIFT", "CTRL", "ALT", "SHIFT-CTRL", "SHIFT-ALT", "CTRL-ALT", "SHIFT-CTRL-ALT"
 	compactNumbers = true, -- ex: 1450 -> 1.4k
 	previewSpellID = 0, -- 0 = sélection automatique du premier sort trouvé sur les barres
 }
@@ -199,7 +200,7 @@ local function RunDebug(slotArg)
 	))
 	local db = CastMetricsDB
 	if db then
-		print(string.format("  Options -> showDamage=%s, showCasts=%s, hideOnCooldown=%s, centerStat=%s", tostring(db.showDamage), tostring(db.showCasts), tostring(db.hideOnCooldown), tostring(db.centerStat)))
+		print(string.format("  Options -> showDamage=%s, showCasts=%s, hideOnCooldown=%s, centerStat=%s, tooltipModifier=%s", tostring(db.showDamage), tostring(db.showCasts), tostring(db.hideOnCooldown), tostring(db.centerStat), tostring(db.tooltipModifier)))
 	end
 end
 
@@ -247,8 +248,25 @@ SlashCmdList["CASTMETRICS"] = function(msg)
 		print("|cff00ccff[CastMetrics]|r " .. string.format(L["CMD_CASTS"], db.showCasts and L["STATE_ON"] or L["STATE_OFF"]))
 		ns.RequestUpdate(true)
 	elseif cmd == "tooltip" then
-		db.showTooltipStats = not db.showTooltipStats
-		print("|cff00ccff[CastMetrics]|r " .. string.format(L["CMD_TOOLTIP"], db.showTooltipStats and L["STATE_ON"] or L["STATE_OFF"]))
+		local validModifiers = {
+			ALWAYS = true,
+			SHIFT = true,
+			CTRL = true,
+			ALT = true,
+			["SHIFT-CTRL"] = true,
+			["SHIFT-ALT"] = true,
+			["CTRL-ALT"] = true,
+			["SHIFT-CTRL-ALT"] = true,
+		}
+		local upperArg = arg and arg ~= "" and arg:upper() or nil
+		if upperArg and validModifiers[upperArg] then
+			db.tooltipModifier = upperArg
+			db.showTooltipStats = true
+			print("|cff00ccff[CastMetrics]|r " .. string.format(L["CMD_TOOLTIP_MOD"], L["OPT_MOD_" .. upperArg:gsub("%-", "_")] or upperArg))
+		else
+			db.showTooltipStats = not db.showTooltipStats
+			print("|cff00ccff[CastMetrics]|r " .. string.format(L["CMD_TOOLTIP"], db.showTooltipStats and L["STATE_ON"] or L["STATE_OFF"]))
+		end
 	elseif cmd == "mode" then
 		local order = { "avg", "weighted", "range", "crit", "dpm", "dps", "casts" }
 		local nextStat = order[1]
@@ -498,6 +516,12 @@ end
 
 function events.COMBAT_RATING_UPDATE()
 	ScheduleStatUpdate()
+end
+
+function events.MODIFIER_STATE_CHANGED()
+	if ns.TooltipStats and ns.TooltipStats.OnModifierStateChanged then
+		ns.TooltipStats.OnModifierStateChanged()
+	end
 end
 
 function events.UNIT_POWER_UPDATE(unitTarget)
